@@ -7,6 +7,20 @@ The app version lives in `cz_core.py` (`APP_VERSION`) and is shown in the browse
 
 ## 1.0.0 (2026-11-05, crispz-moss) : crispz-ideogram ported to MOSS-Image
 
+- **Edit model: the message names the checkpoint really used** (2026-12-22): "Check
+  edit model availability" quoted the base repo (`OpenMOSS-Team/MOSS-Image-SFT`) whatever
+  checkpoint was selected, and the Edit model dropdown answered "Edit model set ...
+  (applied on the next edit, saved)" for a value it ignored on the spot. The message now
+  says "the checkpoint selected in the Models tab, today `<file or repo>`" (a single file
+  adds that the base repo lends its VAE and text encoder), the dropdown shows that same
+  model and answers "Ignored: ... change it in the Models tab" to anything else
+  (`cz_pipeline.effective_model_label`). The settings accordion loses its last FLUX.3
+  wording and its button is named like the Edit tab's. Test in `test_local_tools`.
+- **Tests: `pytest tests` in one process agrees with the CI runner** (2026-12-22): three
+  tests left engine globals behind (`BASE_REPO` on FLUX.2-klein-4B, `GUIDANCE` at 0, a
+  `_load_transformer` stub that throws), two tests of `test_moss_wiring` failed only in a
+  whole-suite run; `tools/run_tests.py` (one interpreter per file) never saw it.
+  `tests/conftest.py` restores those globals after each test. 680 passed, 11 skipped.
 - **Protocol: `loras` per call on img2img and inpaint too** (2026-11-09, for
   crispz-motion): `spec.loras` reached `gen` only; `upscale` (img2img at factor 1) and
   `inpaint` rendered with whatever LoRAs the app had loaded. They now apply the spec's

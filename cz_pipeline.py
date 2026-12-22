@@ -2897,10 +2897,22 @@ def set_omni_model(repo):
 """
     global OMNI_MODEL
     OMNI_MODEL = BASE_REPO
-    if (repo or "").strip() and (repo or "").strip() != BASE_REPO:
-        _log(f"Omni model ignored ({repo}): MOSS-Image edits with the base model "
-             f"({BASE_REPO}) plus the Moss-Image-Edit LoRA. Change the checkpoint to "
-             f"change the editor.")
+    want = (repo or "").strip()
+    if want and want != BASE_REPO and os.path.basename(want) != effective_model_label():
+        _log(f"Edit model ignored ({repo}): MOSS-Image edits with the checkpoint of the "
+             f"Models tab ({effective_model_label()}) plus the Moss-Image-Edit LoRA. "
+             f"Change the checkpoint there to change the editor.")
+
+
+def effective_model_label():
+    """The model the NEXT run uses, text to image AND edit alike: the single-file
+    transformer when one is set (its file name; the base repo still lends its VAE and
+    text encoder), otherwise the base repo. The 'Edit ready' message and the Edit model
+    field quote it: until 22/12/2026 both quoted BASE_REPO whatever checkpoint was
+    selected, so a Jib Mix user read 'OpenMOSS-Team/MOSS-Image-SFT' and had every reason
+    to call the message false."""
+    t = ZIMAGE_TRANSFORMER
+    return os.path.basename(str(t)) if t else str(BASE_REPO)
 
 
 def list_edit_models():
@@ -2922,8 +2934,12 @@ def check_omni_available():
             f"**Edit needs one download:** the {cz_edit_loras.EDIT_PRESET} LoRA "
             f"(`{s.get('repo', '')}/{s.get('weights', '')}`, about 300 MB) is fetched on "
             f"the first Edit, or when the preset is picked below.")
-    return (f"{head} It runs in the SAME pipeline as text to image (`{BASE_REPO}`, no "
-            f"second model): Ref 1 is the image to edit (the output takes its size), up "
+    model = effective_model_label()
+    where = (f"the checkpoint selected in the Models tab, today `{model}`"
+             + (f" (a single-file transformer; VAE and text encoder come from `{BASE_REPO}`)"
+                if ZIMAGE_TRANSFORMER else "") + ", no second model")
+    return (f"{head} It runs in the SAME pipeline as text to image, on {where}: Ref 1 is "
+            f"the image to edit (the output takes its size), up "
             f"to 3 more references after it, the instruction in plain words. References "
             f"are read at {engine.edit_ref_max_edge()} px on their long side at most "
             f"(`moss_edit_ref_max_edge`). Licence of the LoRA {s.get('licence', '')}")

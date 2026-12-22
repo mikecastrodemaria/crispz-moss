@@ -85,3 +85,37 @@ def test_no_visible_flux3_or_ideogram_wording_in_the_ui():
             if "FLUX.3" in v or "FLUX 3" in v or "ideogram" in plain.lower():
                 bad.append(f"{type(b).__name__}.{attr}: {v[:80]}")
     assert not bad, bad
+
+
+def test_the_edit_ready_message_names_the_effective_checkpoint(monkeypatch):
+    """22/12/2026: 'Check edit model availability' quoted BASE_REPO whatever checkpoint
+    was selected (a Jib Mix user read 'OpenMOSS-Team/MOSS-Image-SFT'), and the Edit
+    model dropdown answered 'Edit model set ... (applied on the next edit)' for a value
+    it ignored on the spot. Both now name the model the next edit really runs."""
+    import cz_edit_loras
+    import cz_pipeline
+    monkeypatch.setattr(cz_edit_loras, "available_path",
+                        lambda name, index=None: "/m/loras/moss-image-edit.safetensors")
+    monkeypatch.setattr(cz_pipeline, "ZIMAGE_TRANSFORMER", "D:/ckpt/Jib_Mix_Moss_V4.safetensors")
+    msg = cz_pipeline.check_omni_available()
+    assert "today `Jib_Mix_Moss_V4.safetensors`" in msg
+    assert cz_pipeline.BASE_REPO in msg and "single-file" in msg   # the base lends VAE + encoder
+    assert cz_pipeline.effective_model_label() == "Jib_Mix_Moss_V4.safetensors"
+    monkeypatch.setattr(cz_pipeline, "ZIMAGE_TRANSFORMER", None)
+    msg = cz_pipeline.check_omni_available()
+    assert f"today `{cz_pipeline.BASE_REPO}`" in msg and "single-file" not in msg
+    # The dropdown: a foreign value is refused in so many words, the current one is
+    # acknowledged; OMNI_MODEL never leaves BASE_REPO.
+    monkeypatch.setattr(cz_ui, "_save_prefs_keys", lambda d: None)
+    note = cz_ui._ui_set_omni_model("someone/other-edit-model")
+    assert note.startswith("Ignored") and "Models tab" in note
+    assert cz_pipeline.OMNI_MODEL == cz_pipeline.BASE_REPO
+    note = cz_ui._ui_set_omni_model(cz_pipeline.BASE_REPO)
+    assert note.startswith("Edit model = the current checkpoint")
+    # The settings accordion: no FLUX.3 left, the button has the same name as in the
+    # Edit tab, the field shows the effective model.
+    import gradio as gr
+    demo = cz_ui.build_ui()
+    labels = [getattr(b, "value", None) for b in demo.blocks.values() if isinstance(b, gr.Button)]
+    assert labels.count("Check edit model availability") == 2
+    assert "Check Omni availability" not in labels
