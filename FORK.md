@@ -23,7 +23,7 @@
 | img2img / inpaint | émulés | émulés (même technique, ordre de tokens FLUX) ; outpaint et reframe avec le draft placé et les bandes neuves déclarées |
 | LoRAs | mixin diffusers (`Ideogram4LoraLoaderMixin`) | chargeur maison par hooks (kohya, peft, moss-edit-lora, diffs ComfyUI) |
 | Édition par références | aucune (cloud Ideogram 4.5 caché) | LoRA Moss-Image-Edit, préfixe de références sur le DiT vendorisé (`cz_moss.EditPrefix`) |
-| Passerelles | Edit in crispz-flux3 | Edit in crispz-flux3, Compare in crispz-ideogram (layout traduit en légende Ideogram 4) |
+| Passerelles | Edit in crispz-flux3 | Edit in crispz-flux3 (Compare in crispz-ideogram, un A/B par légende traduite, a existé du lot 5 au 23/12/2026, retiré) |
 | Catalogue | aucun | MOSS-Image Character Catalog dans l'Asset Browser, « Send to crispz-moss » |
 | Offload | encodeur seul | encodeur seul, le DiT garé pendant l'encodage (`moss_encode_swap`), texte encodé avant tout VAE |
 

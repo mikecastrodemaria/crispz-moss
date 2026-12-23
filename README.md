@@ -30,8 +30,8 @@ read on 2026-11-05):
 | This app's code | CC BY-NC 4.0 ([LICENSE.txt](LICENSE.txt)) | |
 
 **Nothing leaves the machine.** There is no cloud function at all. Ollama, when used, is
-a local server (its URL is logged at every call); the hand-overs call crispz-flux3 and
-crispz-ideogram on this machine.
+a local server (its URL is logged at every call); the hand-over calls crispz-flux3 on
+this machine.
 
 ## What it does
 
@@ -248,18 +248,6 @@ command line:
   crispz-flux3 cold.
 
 Nothing leaves the machine: the files go under the output folder (`handoff/`).
-
-## Comparing with Ideogram 4: crispz-ideogram
-
-The **Compare in crispz-ideogram** tab renders the main prompt with crispz-ideogram on
-the same machine, at the same size and seed, through its protocol v1 command line: a
-MOSS layout is translated to the Ideogram 4 caption schema (same boxes on the same
-0..1000 grid, texts verbatim, graphic-design defaults for the style fields Ideogram
-wants), plain text goes as it is. The prompt as sent is shown in the tab and kept next
-to the result (`handoff/<date>/ideogram_prompt.json`). Set `crispz_ideogram_dir`; the
-running-app or cold-process rule and the port note above apply the same way.
-**Ideogram 4's weights are non-commercial: the comparison is for your eyes, never a
-client deliverable.**
 
 ## Character and style catalog
 

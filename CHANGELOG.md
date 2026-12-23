@@ -7,6 +7,14 @@ The app version lives in `cz_core.py` (`APP_VERSION`) and is shown in the browse
 
 ## 1.0.0 (2026-11-05, crispz-moss) : crispz-ideogram ported to MOSS-Image
 
+- **Compare in crispz-ideogram: removed** (2026-12-23, Mike's decision): the A/B tab that
+  rendered the main prompt with crispz-ideogram (layout translated to the Ideogram 4
+  caption schema) was a curiosity, not a tool, and a greyed tab for anyone without
+  crispz-ideogram. Gone: the tab and its handler, `cz_handoff.compare` and the
+  crispz-ideogram target, `cz_caption.to_ideogram`, the `crispz_ideogram_dir` key
+  (env `CRISPZ_IDEOGRAM_DIR`; a value left in preferences.json is ignored), the README
+  section and the tests. Edit in crispz-flux3 stays (native multi-reference editing MOSS
+  does not have). The handoff helpers keep their `target` argument.
 - **Edit model: the message names the checkpoint really used** (2026-12-22): "Check
   edit model availability" quoted the base repo (`OpenMOSS-Team/MOSS-Image-SFT`) whatever
   checkpoint was selected, and the Edit model dropdown answered "Edit model set ...

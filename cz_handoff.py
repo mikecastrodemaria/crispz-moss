@@ -1,13 +1,12 @@
 """crispz-moss - hand work over to a sibling studio on this machine (lot 5).
 
-Two gateways, both through the sibling's OWN command line, the family protocol v1
-(`cz_protocol.py <op> --spec -`):
-  - Edit in crispz-flux3: native multi-reference editing (MOSS-Image edits only
-    through the Moss-Image-Edit LoRA, lot 4b);
-  - Compare in crispz-ideogram: the SAME prompt (a MOSS layout translated to the
-    Ideogram 4 caption schema, cz_caption.to_ideogram) rendered by Ideogram 4 at the
-    same size, for an A/B on demand. Ideogram 4 is non-commercial: a comparison, never
-    a deliverable (said in the tab and the log).
+One gateway, through the sibling's OWN command line, the family protocol v1
+(`cz_protocol.py <op> --spec -`): Edit in crispz-flux3, native multi-reference editing
+(MOSS-Image edits only through the Moss-Image-Edit LoRA, lot 4b). A second gateway,
+"Compare in crispz-ideogram" (the same prompt rendered by Ideogram 4 as an A/B), lived
+here from lot 5 to 23/12/2026 and was removed at Mike's request: an A/B of curiosity,
+not a tool (git history, commit "Compare in crispz-ideogram retiré"). The helpers keep
+their `target` argument so a second sibling can come back without rewiring.
 The sibling decides how to run it:
 
   - its app is running  -> the edit is queued in that instance (model warm, its queue
@@ -33,12 +32,8 @@ from PIL import Image
 from cz_core import CONFIG, _log, _prefs
 
 TARGET = "crispz-flux3"
-IDEOGRAM = "crispz-ideogram"
-TARGETS = {TARGET: {"env": "CRISPZ_FLUX3_DIR", "key": "crispz_flux3_dir"},
-           IDEOGRAM: {"env": "CRISPZ_IDEOGRAM_DIR", "key": "crispz_ideogram_dir"}}
+TARGETS = {TARGET: {"env": "CRISPZ_FLUX3_DIR", "key": "crispz_flux3_dir"}}
 MAX_REFS = 3                 # the image itself is reference 0 of the edit
-IDEOGRAM_LICENCE = ("Ideogram 4 weights are non-commercial: this render is a comparison, "
-                    "never a client deliverable")
 
 
 class HandoffError(RuntimeError):
@@ -53,10 +48,6 @@ def target_dir(target=TARGET):
 
 def flux3_dir():
     return target_dir(TARGET)
-
-
-def ideogram_dir():
-    return target_dir(IDEOGRAM)
 
 
 def _python(d):
@@ -200,64 +191,6 @@ def edit(image, instruction, refs=(), seed=-1, output_dir=None, free_vram=None):
         json.dump({"target": TARGET, "route": route, "spec": spec, "result": res}, f,
                   indent=2, ensure_ascii=False)
     return imgs, res, route
-
-
-def compare(prompt, width, height, seed=-1, steps=None, output_dir=None, free_vram=None):
-    """The same prompt rendered by crispz-ideogram at width x height -> (images, result,
-    route, ideogram_prompt, notes). A MOSS layout is translated to the Ideogram 4
-    caption schema first. Raises HandoffError."""
-    import cz_caption
-    ok, why = status_of(IDEOGRAM)
-    if not ok:
-        raise HandoffError(why)
-    text = (prompt or "").strip()
-    if not text:
-        raise HandoffError("the comparison needs a prompt (the main prompt box)")
-    w, h = int(width), int(height)
-    try:
-        caption, notes = cz_caption.to_ideogram(text, w, h)
-    except ValueError as e:
-        raise HandoffError(f"the layout could not be translated for Ideogram: {e}")
-    folder = _handoff_dir(output_dir)
-    spec = {"protocol": 1, "op": "gen", "prompt": caption, "width": w, "height": h,
-            "out_dir": folder}
-    if seed is not None and int(seed) >= 0:
-        spec["seed"] = int(seed)
-    if steps:
-        spec["steps"] = int(steps)
-    with open(os.path.join(folder, "ideogram_prompt.json" if caption != text else
-                           "ideogram_prompt.txt"), "w", encoding="utf-8") as f:
-        f.write(caption)
-    for n in notes:
-        _log(f"HANDOFF: {n}")
-    c = caps(IDEOGRAM)
-    route, inst = _route(c, IDEOGRAM, folder)
-    args = ["gen", "--spec", "-"]
-    if route == "instance":
-        _log(f"HANDOFF: prompt sent to {IDEOGRAM} (its running app, {inst.get('url')}) "
-             f"for a {w}x{h} comparison, files in {folder}. {IDEOGRAM_LICENCE}")
-    else:
-        args.append("--local")
-        _log(f"HANDOFF: {IDEOGRAM} is not running: it loads Ideogram 4 in its own process "
-             f"(cold, slower); crispz-moss frees its VRAM first. Files in {folder}. "
-             f"{IDEOGRAM_LICENCE}")
-        if free_vram is not None:
-            free_vram()
-    code, res = _czp(args, spec, target=IDEOGRAM)
-    if not res.get("ok"):
-        raise HandoffError(f"{IDEOGRAM}: {res.get('error') or 'failed'} (exit {code})")
-    paths = [p for p in res.get("images") or [] if os.path.isfile(p)]
-    if not paths:
-        raise HandoffError(f"{IDEOGRAM} answered without an image file: {str(res)[:200]}")
-    imgs = [Image.open(p).copy() for p in paths]
-    for wmsg in res.get("warnings") or []:
-        _log(f"HANDOFF: {IDEOGRAM} warning: {wmsg}")
-    _log(f"HANDOFF: {IDEOGRAM} comparison done ({route}): {', '.join(paths)}")
-    with open(os.path.join(folder, "handoff.json"), "w", encoding="utf-8") as f:
-        json.dump({"target": IDEOGRAM, "route": route, "spec": spec, "result": res,
-                   "notes": notes, "licence": IDEOGRAM_LICENCE}, f, indent=2,
-                  ensure_ascii=False)
-    return imgs, res, route, caption, notes
 
 
 def save_setting(folder, target=TARGET):
