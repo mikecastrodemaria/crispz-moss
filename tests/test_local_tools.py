@@ -42,9 +42,20 @@ def test_the_edit_tab_and_input_mode_are_offered():
     tabs = {b.label: b.visible for b in demo.blocks.values() if isinstance(b, gr.Tab)}
     assert tabs.get(cz_ui.EDIT_MODE) is True
     assert tabs.get("Edit in crispz-flux3") is True and tabs.get("Vectorize (SVG)") is True
+    # 23/12/2026: the mode radio is hidden, the mode follows the open tab (the radio
+    # stays for _ui_generate, the queue and the XYZ grids); the tab and the img2img mode
+    # share their name.
     radios = [b for b in demo.blocks.values()
               if isinstance(b, gr.Radio) and b.label == "Input mode"]
-    assert radios and radios[0].visible is True and cz_ui.EDIT_MODE in radios[0].choices[1]
+    assert radios and radios[0].visible is False and cz_ui.EDIT_MODE in radios[0].choices[1]
+    assert tabs.get(cz_ui.IMG2IMG_MODE) is True and "Upscale or img2img" not in tabs
+    wired = [d for d in demo.fns.values() if getattr(d, "fn", None) is cz_ui._ui_input_tab_mode]
+    assert len(wired) == 1 and all(isinstance(demo.blocks[t[0]], gr.Tabs) and t[1] == "select"
+                                   for t in wired[0].targets)
+    assert cz_ui._ui_input_tab_mode(gr.SelectData(None, {"value": cz_ui.EDIT_MODE, "index": 7})) \
+        == cz_ui.EDIT_MODE
+    assert cz_ui._ui_input_tab_mode(gr.SelectData(None, {"value": "Describe", "index": 1})) \
+        == cz_ui.IMG2IMG_MODE
     texts = " ".join(str(getattr(b, "value", "")) for b in demo.blocks.values()
                      if isinstance(b, gr.Markdown))
     assert "Moss-Image-Edit LoRA" in texts and "no licence" in texts

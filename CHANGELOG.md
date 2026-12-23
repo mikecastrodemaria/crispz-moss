@@ -7,6 +7,16 @@ The app version lives in `cz_core.py` (`APP_VERSION`) and is shown in the browse
 
 ## 1.0.0 (2026-11-05, crispz-moss) : crispz-ideogram ported to MOSS-Image
 
+- **Input Image: the mode follows the open tab** (2026-12-23, Mike's decision): the
+  "Input mode" radio (Upscale / img2img, Edit (references)) only routed Generate and
+  duplicated the tabs under it (the Edit tab has its own button that forces the edit
+  mode); on the Upscale tab with the mode left on Edit, Generate edited Ref 1 of the Edit
+  tab instead of the image in front of you. The radio is hidden; the Edit (references)
+  tab open = an edit run for Generate, any other tab = Upscale / img2img, through the
+  tabs' select event (`_ui_input_tab_mode`). The hidden component stays for the queue and
+  the XYZ grids, which tell an edit grid by it. The tab "Upscale or img2img" is renamed
+  "Upscale / img2img", the name of the mode. Checked in Chromium (Edit tab open + Generate
+  without a reference answers the edit message). Protocol and CLI routing untouched.
 - **Compare in crispz-ideogram: removed** (2026-12-23, Mike's decision): the A/B tab that
   rendered the main prompt with crispz-ideogram (layout translated to the Ideogram 4
   caption schema) was a curiosity, not a tool, and a greyed tab for anyone without

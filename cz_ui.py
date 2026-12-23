@@ -122,6 +122,7 @@ PRESET_FLAGMAP = {
 # the 'omni' mode in the metadata, the protocol's op 'edit'): cz_cli, cz_protocol and the
 # other crispz apps import them. Only the words a user reads change (2026-10-28).
 EDIT_MODE = "Edit (references)"
+IMG2IMG_MODE = "Upscale / img2img"     # the tab AND the (hidden) input mode share the name
 
 # Fooocus-style aspect ratios. label -> (width, height) in multiples of 16.
 ASPECT_RATIOS = {
@@ -1372,6 +1373,13 @@ def _ui_edit_generate(*args, progress=gr.Progress(track_tqdm=True)):
     args[4] = True
     args[6] = EDIT_MODE
     return _ui_generate(*args, progress=progress)
+
+
+def _ui_input_tab_mode(evt: gr.SelectData):
+    """The Input Image tabs -> the hidden input mode: the Edit (references) tab open means
+    an edit run for Generate, any other tab means Upscale / img2img (23/12/2026, the
+    visible radio that duplicated the tabs is gone)."""
+    return EDIT_MODE if getattr(evt, "value", None) == EDIT_MODE else IMG2IMG_MODE
 
 
 def _ui_edit_loras_enabled(on):
@@ -3616,8 +3624,8 @@ def _xyz_validate_axis(name, raw_values, base_vals, base_ms):
                 and str(base_vals[_Q_IDX["input_mode"]]) == EDIT_MODE
                 and any(base_vals[i] is not None for i in _Q_REF_IDX)):
             return None, ("Edit LoRA weight only bites on an EDIT run, and this grid "
-                          "is not one: tick 'Use input image', set the mode to "
-                          f"'{EDIT_MODE}', add at least one reference image, then "
+                          "is not one: tick 'Input Image', open the "
+                          f"'{EDIT_MODE}' tab, add at least one reference image, then "
                           "rebuild. (On a txt2img grid the edit set is never applied "
                           "-- every cell would come out identical.)")
         if not base_ms.get("edit_loras_enabled", True):
@@ -4682,12 +4690,19 @@ def build_ui():
                     advanced_cb = gr.Checkbox(value=False, label="Advanced", min_width=160)
 
                 with gr.Group(visible=False) as input_group:
+                    # The "Input mode" radio is HIDDEN since 23/12/2026 (Mike): it only
+                    # routed Generate, and it duplicated the tabs below (the Edit tab
+                    # has its own button that forces the edit mode). Now the mode
+                    # follows the tab that is open (input_tabs.select below): the Edit
+                    # (references) tab open = an edit run, any other tab = Upscale /
+                    # img2img on the image of that tab. The component stays, hidden,
+                    # because _ui_generate, the queue and the XYZ grids read it
+                    # (_Q_IDX["input_mode"]: an edit grid is told apart by it).
                     input_mode = gr.Radio(
                         ["Upscale / img2img"] + ([EDIT_MODE] if omni_on else []),
-                        value="Upscale / img2img", label="Input mode", visible=omni_on,
-                        info="Edit (references) = MOSS-Image edits Ref 1 of the Edit tab from the instruction in the prompt (the Moss-Image-Edit LoRA; up to 3 more references, named in plain words)")
-                    with gr.Tabs():
-                        with gr.Tab("Upscale or img2img"):
+                        value="Upscale / img2img", label="Input mode", visible=False)
+                    with gr.Tabs() as input_tabs:
+                        with gr.Tab(IMG2IMG_MODE):
                             gr.Markdown("*MOSS-Image has no native img2img or inpaint: crispz-moss EMULATES them (SDEdit on the tail of its own schedule; latent blending under the mask). Denoise = the fraction of the steps that runs.*")
                             with gr.Row():
                                 inp = _crop_input("Drop image here / click to upload", 300)
@@ -4909,8 +4924,8 @@ def build_ui():
                                         "their content can leak into the result. Texts in the "
                                         "image are redrawn, not copied: keep Ref 1 at its own "
                                         "size (`moss_edit_ref_max_edge`) and check them. Then "
-                                        "click **Edit** below (or Generate with Input mode = "
-                                        "Edit (references)). Steps / guidance: Settings (the "
+                                        "click **Edit** below (or Generate while this tab is "
+                                        "open). Steps / guidance: Settings (the "
                                         "author's script uses 50 steps, CFG 4; CFG 4 kept the "
                                         "texts better than 3 on the 5090).*")
                                     omni_check_btn2 = gr.Button("Check edit model availability",
@@ -5861,6 +5876,7 @@ def build_ui():
                   outputs=_gen_outputs, show_progress_on=[report])
         # The Edit (references) tab's Edit button: same inputs/outputs, forced routing.
         omni_edit_btn.click(_ui_edit_generate, inputs=_gen_inputs, outputs=_gen_outputs)
+        input_tabs.select(_ui_input_tab_mode, None, [input_mode])
         omni_size_cb.change(_ui_set_edit_size, [omni_size_cb], None)
         if JOB_QUEUE_ENABLED:
             _q_panel = [queue_state, queue_sel, queue_md, queue_add_btn]

@@ -173,7 +173,7 @@ such (`supports.emulated`). Measured on the 5090 on the lot 2 poster (1152x1632)
 per tool. The prompt box is the prompt of the edit: describe the whole picture, not only
 the patch; with a layout, keep it (it follows the image, see below).
 
-- **Upscale or img2img**: load an image. **ESRGAN upscale** (factor, model) then
+- **Upscale / img2img**: load an image. **ESRGAN upscale** (factor, model) then
   **Refine (img2img)** at a denoise: the denoise is the fraction of the schedule that
   runs (0.3 = the last 15 of 50 steps), 0 skips the refine (ESRGAN only). The **Use
   case presets** (Photo, Subtle, Detailed, Portrait, 4K tiled, Low VRAM) set factor,
